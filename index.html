@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>RangeDay</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14161A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RangeDay">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+:root{
+  --bg:#14161A; --panel:#1D2024; --panel-2:#262A30; --line:#34383F;
+  --text:#ECEDEE; --text-muted:#8B9099;
+  --brass:#C9A24B; --brass-dim:#8A7433; --brass-ink:#3A2E10;
+  --fail:#D94A3D; --pass:#4E9A5D; --warn:#E08A3C;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'Inter',sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  min-height:100vh;
+}
+#app{max-width:720px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:24px;}
+h1,h2,h3{font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:0.02em;margin:0;}
+.mono{font-family:'JetBrains Mono',monospace;}
+.muted{color:var(--text-muted);}
+button{font-family:'Inter',sans-serif;cursor:pointer;border:none;}
+input,select,textarea{font-family:'Inter',sans-serif;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px;width:100%;}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brass);outline-offset:1px;}
+label{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:6px;}
+.field{margin-bottom:14px;}
+
+/* header */
+.topbar{
+  display:flex;align-items:center;gap:12px;padding:18px 20px 14px 20px;
+  border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;
+}
+.rings{width:34px;height:34px;flex-shrink:0;}
+.brand{display:flex;flex-direction:column;line-height:1.05;}
+.brand .name{font-size:20px;color:var(--text);}
+.brand .tag{font-size:11px;color:var(--brass);text-transform:uppercase;letter-spacing:0.14em;}
+.back-btn{background:none;color:var(--text-muted);font-size:14px;display:flex;align-items:center;gap:6px;padding:6px 4px;}
+.back-btn:hover{color:var(--text);}
+
+.content{padding:20px;flex:1;}
+
+/* home grid */
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px;}
+.tile{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px 16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;
+  min-height:118px;position:relative;overflow:hidden;transition:border-color .15s, transform .1s;
+}
+.tile:active{transform:scale(0.98);}
+.tile:hover{border-color:var(--brass-dim);}
+.tile .idx{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--brass);}
+.tile .label{font-family:'Oswald',sans-serif;font-size:18px;color:var(--text);}
+.tile .sub{font-size:12px;color:var(--text-muted);}
+.tile.wide{grid-column:1 / -1;background:linear-gradient(135deg,var(--panel) 60%,var(--panel-2));}
+
+/* list rows */
+.row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  padding:12px 14px;margin-bottom:8px;
+}
+.row .main{display:flex;flex-direction:column;gap:2px;}
+.row .main .t1{font-size:15px;font-weight:600;}
+.row .main .t2{font-size:12px;color:var(--text-muted);}
+.row .actions{display:flex;gap:6px;flex-shrink:0;}
+.icon-btn{
+  background:var(--panel-2);color:var(--text-muted);width:32px;height:32px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;font-size:14px;
+}
+.icon-btn:hover{color:var(--text);}
+.icon-btn.danger:hover{color:var(--fail);}
+
+.checkbox-row{display:flex;align-items:center;gap:12px;}
+.checkbox-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--brass);flex-shrink:0;}
+
+/* buttons */
+.btn{
+  background:var(--brass);color:var(--brass-ink);font-weight:700;border-radius:8px;
+  padding:13px 18px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn:hover{filter:brightness(1.08);}
+.btn.secondary{background:var(--panel-2);color:var(--text);border:1px solid var(--line);}
+.btn.danger{background:var(--fail);color:#fff;}
+.btn.pass{background:var(--pass);color:#fff;}
+.btn.full{width:100%;}
+.btn:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:22px 0 12px 0;}
+.section-title h2{font-size:16px;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);}
+
+.empty{text-align:center;padding:30px 10px;color:var(--text-muted);font-size:14px;}
+
+/* modal */
+.modal-back{
+  position:fixed;inset:0;background:rgba(10,11,13,0.72);backdrop-filter:blur(2px);
+  display:flex;align-items:flex-end;justify-content:center;z-index:50;
+}
+@media(min-width:600px){.modal-back{align-items:center;}}
+.modal{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;
+  width:100%;max-width:520px;max-height:88vh;overflow-y:auto;padding:22px;
+  animation:slideUp .18s ease-out;
+}
+@media(min-width:600px){.modal{border-radius:14px;}}
+@keyframes slideUp{from{transform:translateY(24px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.modal h3{margin-bottom:16px;}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+.tabbar{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;}
+.tab{
+  background:var(--panel);border:1px solid var(--line);color:var(--text-muted);
+  padding:9px 14px;border-radius:20px;font-size:13px;white-space:nowrap;flex-shrink:0;
+}
+.tab.active{background:var(--brass);color:var(--brass-ink);border-color:var(--brass);font-weight:600;}
+
+.status-pill{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;}
+.status-pill.pass{background:rgba(78,154,93,0.18);color:var(--pass);}
+.status-pill.fail{background:rgba(217,74,61,0.18);color:var(--fail);}
+.status-pill.pending{background:rgba(201,162,75,0.18);color:var(--brass);}
+
+.timer-display{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--brass);}
+
+.divider-ring{display:flex;align-items:center;gap:10px;margin:18px 0;color:var(--line);}
+.divider-ring::before,.divider-ring::after{content:'';flex:1;height:1px;background:var(--line);}
+
+.accordion{border:1px solid var(--line);border-radius:8px;margin-bottom:10px;overflow:hidden;background:var(--panel);}
+.accordion-header{width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--panel);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;user-select:none;}
+.accordion-header:hover{background:var(--panel-2);}
+.accordion-body{padding:10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;}
+.chev{color:var(--text-muted);font-size:12px;flex-shrink:0;}
+.unit-select-all{display:flex;align-items:center;gap:10px;cursor:pointer;}
+.unit-select-all input[type=checkbox]{width:18px;height:18px;accent-color:var(--brass);flex-shrink:0;}
+
+table{border-collapse:collapse;}
+table th, table td{border:1px solid var(--line);padding:6px 8px;}
+
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:var(--panel-2);border:1px solid var(--brass-dim);color:var(--text);
+  padding:12px 20px;border-radius:8px;font-size:14px;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,0.4);
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ---------------- STATE ---------------- */
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+// Storage shim: uses Claude's shared window.storage when running inside a Claude
+// artifact (live multi-user sync); falls back to plain localStorage when installed
+// as a standalone PWA outside Claude (this device only — NOT shared between users).
+const hasClaudeStorage = typeof window.storage !== 'undefined';
+const localBackend = {
+  async get(key){
+    const v = localStorage.getItem(key);
+    return v===null ? null : {key, value:v, shared:false};
+  },
+  async set(key, value){
+    localStorage.setItem(key, value);
+    return {key, value, shared:false};
+  }
+};
+const backend = hasClaudeStorage ? window.storage : localBackend;
+
+let state = {
+  team: [],
+  exercises: [],
+  history: [],
+  distUnitPref: 'm',
+  activePractice: null
+};
+let view = 'home';
+let modal = null; // {type, data}
+let toastMsg = null;
+
+let lastSavedSnapshot = null; // used to avoid clobbering local edits with our own stale poll response
+let syncing = false;
+
+async function loadState(){
+  try{
+    const res = await backend.get('rangeday-data', true);
+    if(res && res.value){ state = JSON.parse(res.value); lastSavedSnapshot = res.value; }
+  }catch(e){ /* no saved data yet */ }
+  render();
+  if(hasClaudeStorage) startLiveSync(); // only meaningful with a real shared backend
+}
+async function saveState(){
+  try{
+    const json = JSON.stringify(state);
+    await backend.set('rangeday-data', json, true);
+    lastSavedSnapshot = json;
+  }
+  catch(e){ console.error('save failed', e); showToast('Sync error — check connection'); }
+}
+// Poll shared storage so everyone on the link sees each other's changes.
+// Skipped while a modal/form is open so we don't yank text out from under someone typing.
+function startLiveSync(){
+  setInterval(async ()=>{
+    if(syncing || modal) return;
+    syncing = true;
+    try{
+      const res = await backend.get('rangeday-data', true);
+      if(res && res.value && res.value!==lastSavedSnapshot){
+        state = JSON.parse(res.value);
+        lastSavedSnapshot = res.value;
+        render();
+      }
+    }catch(e){ /* ignore transient poll errors */ }
+    syncing = false;
+  }, 3000);
+}
+function showToast(msg){
+  toastMsg = msg;
+  render();
+  setTimeout(()=>{ toastMsg = null; render(); }, 2200);
+}
+
+/* ---------------- TIME HELPERS ---------------- */
+// stores time as {sec, ms} literal (no minute conversion), combined ms field for math sorting only within same format
+function parseTimeInput(str){
+  if(!str) return {sec:0, ms:0};
+  str = str.trim().replace('.', ','); // accept a dot as the decimal separator too
+  const parts = str.split(',');
+  const sec = parseInt(parts[0])||0;
+  const ms = parts[1]!==undefined ? (parseInt(parts[1])||0) : 0;
+  return {sec, ms};
+}
+function timeToComparable(t){ return t.sec*1000+t.ms; } // for pass/fail + sorting only
+function formatTime(t){ return `${t.sec} sec ${String(t.ms).padStart(2,'0')} ms`; }
+function timeInputValue(t){ return t ? `${t.sec},${t.ms}` : ''; }
+
+/* ---------------- RENDER ROOT ---------------- */
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    ${topbar()}
+    <div class="content">${renderView()}</div>
+    ${modal ? renderModal() : ''}
+    ${toastMsg ? `<div class="toast">${toastMsg}</div>` : ''}
+  `;
+}
+
+function ringsIcon(){
+  return `<svg class="rings" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="var(--brass)" stroke-width="2"/><circle cx="20" cy="20" r="12" fill="none" stroke="var(--brass)" stroke-width="2" opacity="0.7"/><circle cx="20" cy="20" r="6" fill="var(--brass)"/></svg>`;
+}
+
+function topbar(){
+  const titles = {home:null, team:'Team', exercises:'Exercises', 'practice-setup':'Start Practice', 'practice-session':'Practice', history:'History'};
+  const title = titles[view];
+  return `<div class="topbar">
+    ${title ? `<button class="back-btn" onclick="goHome()">&larr; Home</button>` : `${ringsIcon()}<div class="brand"><span class="name">RangeDay</span><span class="tag">Range Training Log</span></div>`}
+    ${title ? `<h2 style="margin-left:4px;">${title}</h2>` : ''}
+  </div>`;
+}
+function goHome(){
+  if(view==='practice-session' && state.activePractice){
+    // keep active practice saved, just navigate
+  }
+  view='home'; render();
+}
+
+function renderView(){
+  if(view==='home') return homeView();
+  if(view==='team') return teamView();
+  if(view==='exercises') return exercisesView();
+  if(view==='practice-setup') return practiceSetupView();
+  if(view==='practice-session') return practiceSessionView();
+  if(view==='history') return historyView();
+  return '';
+}
+
+/* ---------------- HOME ---------------- */
+function homeView(){
+  const resumeBanner = state.activePractice ? `
+    <div class="tile wide" onclick="resumePractice()">
+      <span class="idx">IN PROGRESS</span>
+      <span class="label">Resume Practice Session</span>
+      <span class="sub">${state.activePractice.selectedMemberIds.length} shooters &middot; tap to continue</span>
+    </div>` : '';
+  return `
+    <div class="home-grid">
+      ${resumeBanner}
+      <div class="tile" onclick="startPracticeSetup()">
+        <span class="idx">01</span>
+        <span class="label">Start Practice</span>
+        <span class="sub">Run a session</span>
+      </div>
+      <div class="tile" onclick="goto('team')">
+        <span class="idx">02</span>
+        <span class="label">Team</span>
+        <span class="sub">${state.team.length} member(s)</span>
+      </div>
+      <div class="tile" onclick="goto('exercises')">
+        <span class="idx">03</span>
+        <span class="label">Add Exercise</span>
+        <span class="sub">${state.exercises.length} drill(s)</span>
+      </div>
+      <div class="tile" onclick="goto('history')">
+        <span class="idx">04</span>
+        <span class="label">History</span>
+        <span class="sub">${state.history.length} saved session(s)</span>
+      </div>
+    </div>
+    <div class="divider-ring">&#9673;</div>
+    <p class="muted" style="font-size:12px;text-align:center;">${hasClaudeStorage ? 'Shared live with everyone using this link &middot; updates every few seconds.' : 'Data is stored on this device only. Install on each phone separately.'}</p>
+  `;
+}
+function goto(v){ view=v; render(); }
+function startPracticeSetup(){
+  if(state.team.length===0){ showToast('Add team members first'); goto('team'); return; }
+  if(state.exercises.length===0){ showToast('Add an exercise first'); goto('exercises'); return; }
+  goto('practice-setup');
+}
+function resumePractice(){ view='practice-session'; render(); }
+
+/* ---------------- TEAM ---------------- */
+let teamOpenUnits = new Set();
+function toggleTeamUnit(unitKey){
+  teamOpenUnits.has(unitKey) ? teamOpenUnits.delete(unitKey) : teamOpenUnits.add(unitKey);
+  render();
+}
+function teamView(){
+  const groups = groupByUnit(state.team);
+  const groupsHtml = groups.map(g=>{
+    const isOpen = teamOpenUnits.has(g.unit);
+    const rows = g.items.map(m=>`
+      <div class="row">
+        <div class="main"><span class="t1">${escapeHtml(m.name)}</span><span class="t2">${escapeHtml(m.unit||'—')}</span></div>
+        <div class="actions">
+          <button class="icon-btn" onclick="openMemberForm('${m.id}')">&#9998;</button>
+          <button class="icon-btn danger" onclick="deleteMember('${m.id}')">&#10005;</button>
+        </div>
+      </div>`).join('');
+    return `
+      <div class="accordion">
+        <div class="accordion-header" onclick="toggleTeamUnit('${attrSafe(g.unit)}')">
+          <span>${escapeHtml(g.unit)} <span class="muted">(${g.items.length})</span></span>
+          <span class="chev">${isOpen?'&#9662;':'&#9656;'}</span>
+        </div>
+        ${isOpen ? `<div class="accordion-body">${rows}</div>` : ''}
+      </div>`;
+  }).join('');
+  return `
+    ${groups.length ? groupsHtml : `<div class="empty">No team members yet. Add your first shooter below.</div>`}
+    <button class="btn full" onclick="openMemberForm()">+ Add Member</button>
+  `;
+}
+function openMemberForm(id){
+  const m = id ? state.team.find(x=>x.id===id) : null;
+  modal = {type:'member', data:{id: m?m.id:null, name: m?m.name:'', unit: m?m.unit:''}};
+  render();
+}
+function deleteMember(id){
+  state.team = state.team.filter(m=>m.id!==id);
+  saveState(); render();
+}
+function saveMemberForm(){
+  const name = document.getElementById('mf-name').value.trim();
+  const unit = document.getElementById('mf-unit').value.trim();
+  if(!name){ showToast('Name / callsign is required'); return; }
+  if(modal.data.id){
+    const m = state.team.find(x=>x.id===modal.data.id);
+    m.name=name; m.unit=unit;
+  } else {
+    state.team.push({id:uid(), name, unit});
+  }
+  modal=null; saveState(); render();
+}
+
+/* ---------------- EXERCISES ---------------- */
+function exercisesView(){
+  const rows = state.exercises.map(ex=>`
+    <div class="row">
+      <div class="main">
+        <span class="t1">${escapeHtml(ex.name)}</span>
+        <span class="t2">${ex.hitsToPass}/${ex.maxHits} hits to pass &middot; ${formatTime(ex.timeToPass)} &middot; ${ex.distance}${ex.distUnit}</span>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" onclick="openExerciseForm('${ex.id}')">&#9998;</button>
+        <button class="icon-btn danger" onclick="deleteExercise('${ex.id}')">&#10005;</button>
+      </div>
+    </div>`).join('');
+  return `
+    ${state.exercises.length ? rows : `<div class="empty">No exercises yet. Add your first drill below.</div>`}
+    <button class="btn full" onclick="openExerciseForm()">+ Add Exercise</button>
+  `;
+}
+function openExerciseForm(id){
+  const ex = id ? state.exercises.find(x=>x.id===id) : null;
+  modal = {type:'exercise', data: ex ? {...ex} : {
+    id:null, name:'', maxHits:'', hitsToPass:'', timeToPass:{sec:'',ms:''},
+    distance:'', distUnit: state.distUnitPref, notes:''
+  }};
+  render();
+}
+function deleteExercise(id){
+  state.exercises = state.exercises.filter(e=>e.id!==id);
+  saveState(); render();
+}
+function saveExerciseForm(){
+  const name = document.getElementById('ef-name').value.trim();
+  const maxHits = parseInt(document.getElementById('ef-maxhits').value);
+  const hitsToPass = parseInt(document.getElementById('ef-hitstopass').value);
+  const timeStr = document.getElementById('ef-time').value.trim();
+  const distance = parseFloat(document.getElementById('ef-distance').value);
+  const distUnit = document.getElementById('ef-distunit').value;
+  const notes = document.getElementById('ef-notes').value.trim();
+  if(!name){ showToast('Exercise name is required'); return; }
+  if(!maxHits || maxHits<1){ showToast('Enter max hits'); return; }
+  if(!hitsToPass || hitsToPass<1){ showToast('Enter hits required to pass'); return; }
+  if(hitsToPass>maxHits){ showToast('Hits to pass cannot exceed max hits'); return; }
+  const timeToPass = parseTimeInput(timeStr);
+  state.distUnitPref = distUnit;
+  if(modal.data.id){
+    const ex = state.exercises.find(x=>x.id===modal.data.id);
+    Object.assign(ex,{name,maxHits,hitsToPass,timeToPass,distance:distance||0,distUnit,notes});
+  } else {
+    state.exercises.push({id:uid(), name, maxHits, hitsToPass, timeToPass, distance:distance||0, distUnit, notes});
+  }
+  modal=null; saveState(); render();
+}
+
+/* ---------------- PRACTICE SETUP ---------------- */
+let setupSelection = {members:new Set(), exercises:new Set()};
+let setupOpenUnits = new Set();
+let setupExercisesOpen = true;
+
+function practiceSetupView(){
+  const groups = groupByUnit(state.team);
+  const shooterGroupsHtml = groups.map(g=>{
+    const isOpen = setupOpenUnits.has(g.unit);
+    const allSelected = g.items.length>0 && g.items.every(m=>setupSelection.members.has(m.id));
+    const selCount = g.items.filter(m=>setupSelection.members.has(m.id)).length;
+    const rows = g.items.map(m=>`
+      <label class="checkbox-row row" style="cursor:pointer;">
+        <input type="checkbox" ${setupSelection.members.has(m.id)?'checked':''} onchange="toggleSetupMember('${m.id}')">
+        <div class="main"><span class="t1">${escapeHtml(m.name)}</span><span class="t2">${escapeHtml(m.unit||'')}</span></div>
+      </label>`).join('');
+    return `
+      <div class="accordion">
+        <div class="accordion-header" onclick="toggleSetupUnit('${attrSafe(g.unit)}')">
+          <span class="unit-select-all" onclick="event.stopPropagation()">
+            <input type="checkbox" ${allSelected?'checked':''} onchange="toggleSetupUnitAll('${attrSafe(g.unit)}')">
+            <span>${escapeHtml(g.unit)} <span class="muted">(${selCount}/${g.items.length} selected)</span></span>
+          </span>
+          <span class="chev">${isOpen?'&#9662;':'&#9656;'}</span>
+        </div>
+        ${isOpen ? `<div class="accordion-body">${rows}</div>` : ''}
+      </div>`;
+  }).join('');
+
+  const exSelCount = state.exercises.filter(ex=>setupSelection.exercises.has(ex.id)).length;
+  const exRows = state.exercises.map(ex=>`
+    <label class="checkbox-row row" style="cursor:pointer;">
+      <input type="checkbox" ${setupSelection.exercises.has(ex.id)?'checked':''} onchange="toggleSetupExercise('${ex.id}')">
+      <div class="main"><span class="t1">${escapeHtml(ex.name)}</span><span class="t2">${ex.hitsToPass}/${ex.maxHits} hits &middot; ${formatTime(ex.timeToPass)}</span></div>
+    </label>`).join('');
+  const exercisesAccordion = `
+    <div class="accordion">
+      <div class="accordion-header" onclick="toggleSetupExercises()">
+        <span>Exercises <span class="muted">(${exSelCount}/${state.exercises.length} selected)</span></span>
+        <span class="chev">${setupExercisesOpen?'&#9662;':'&#9656;'}</span>
+      </div>
+      ${setupExercisesOpen ? `<div class="accordion-body">${exRows}</div>` : ''}
+    </div>`;
+
+  return `
+    <div class="section-title"><h2>Select Shooters</h2><button class="icon-btn" onclick="openMemberForm()">+</button></div>
+    ${groups.length ? shooterGroupsHtml : `<div class="empty">No team members. Add some first.</div>`}
+    <div class="section-title"><h2>Select Exercises</h2><button class="icon-btn" onclick="openExerciseForm()">+</button></div>
+    ${state.exercises.length ? exercisesAccordion : `<div class="empty">No exercises. Add some first.</div>`}
+    <div class="btn-row">
+      <button class="btn full" onclick="beginPractice()">Begin Session</button>
+    </div>
+  `;
+}
+function toggleSetupUnit(unitKey){
+  setupOpenUnits.has(unitKey) ? setupOpenUnits.delete(unitKey) : setupOpenUnits.add(unitKey);
+  render();
+}
+function toggleSetupUnitAll(unitKey){
+  const items = state.team.filter(m=>((m.unit&&m.unit.trim())||'Unassigned')===unitKey);
+  const allSelected = items.length>0 && items.every(m=>setupSelection.members.has(m.id));
+  items.forEach(m=> allSelected ? setupSelection.members.delete(m.id) : setupSelection.members.add(m.id));
+  render();
+}
+function toggleSetupExercises(){ setupExercisesOpen = !setupExercisesOpen; render(); }
+function toggleSetupMember(id){
+  setupSelection.members.has(id) ? setupSelection.members.delete(id) : setupSelection.members.add(id);
+  render();
+}
+function toggleSetupExercise(id){
+  setupSelection.exercises.has(id) ? setupSelection.exercises.delete(id) : setupSelection.exercises.add(id);
+  render();
+}
+function beginPractice(){
+  const memberIds = [...setupSelection.members];
+  const exerciseIds = [...setupSelection.exercises];
+  if(memberIds.length===0){ showToast('Select at least one shooter'); return; }
+  if(exerciseIds.length===0){ showToast('Select at least one exercise'); return; }
+  const perExercise = {};
+  exerciseIds.forEach(exId=>{
+    perExercise[exId] = {
+      queue:[...memberIds], // active queue awaiting a result
+      results:{}, // memberId -> {hits,time,attempts,passed,best:{hits,time}}
+      finished:false
+    };
+  });
+  state.activePractice = {
+    selectedMemberIds: memberIds,
+    selectedExerciseIds: exerciseIds,
+    currentExerciseId: exerciseIds[0],
+    perExercise
+  };
+  setupSelection = {members:new Set(), exercises:new Set()};
+  saveState();
+  view='practice-session'; render();
+}
+
+/* ---------------- PRACTICE SESSION ---------------- */
+function currentExercise(){ return state.exercises.find(e=>e.id===state.activePractice.currentExerciseId); }
+function currentPE(){ return state.activePractice.perExercise[state.activePractice.currentExerciseId]; }
+
+function practiceSessionView(){
+  const ap = state.activePractice;
+  const ex = currentExercise();
+  if(!ex){ return `<div class="empty">Exercise no longer exists.</div>`; }
+  const pe = currentPE();
+
+  const tabs = ap.selectedExerciseIds.map(exId=>{
+    const e = state.exercises.find(x=>x.id===exId);
+    const p = ap.perExercise[exId];
+    const allDone = p.queue.length===0;
+    return `<button class="tab ${exId===ap.currentExerciseId?'active':''}" onclick="switchExercise('${exId}')">${escapeHtml(e?e.name:'?')} ${allDone?'&#10003;':''}</button>`;
+  }).join('');
+
+  // rows: queue members needing entry, and completed members with status
+  const queueRows = pe.queue.map(mid=>{
+    const m = state.team.find(t=>t.id===mid);
+    const attempts = (pe.results[mid]?.attempts)||0;
+    return `
+    <div class="row" style="flex-direction:column;align-items:stretch;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="t1">${escapeHtml(m?m.name:'?')} <span class="muted" style="font-size:12px;">${m?m.unit:''}</span></span>
+        <span class="muted" style="font-size:12px;">attempt ${attempts+1}</span>
+      </div>
+      <div class="two-col">
+        <div class="field" style="margin-bottom:0;">
+          <label>Hits (max ${ex.maxHits})</label>
+          <input type="number" min="0" max="${ex.maxHits}" id="hits-${mid}" placeholder="0">
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Time (sec,ms or sec.ms)</label>
+          <input type="text" id="time-${mid}" placeholder="e.g. 75,23 or 75.23">
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label>Penalty (seconds, optional)</label>
+        <input type="number" min="0" id="penalty-${mid}" placeholder="0">
+      </div>
+      <button class="btn" onclick="submitResult('${mid}')">Submit Result</button>
+    </div>`;
+  }).join('');
+
+  const doneRows = ap.selectedMemberIds.filter(mid=>!pe.queue.includes(mid)).map(mid=>{
+    const m = state.team.find(t=>t.id===mid);
+    const r = pe.results[mid];
+    if(!r) return '';
+    return `<div class="row">
+      <div class="main">
+        <span class="t1">${escapeHtml(m?m.name:'?')}</span>
+        <span class="t2 timer-display">${formatTime(r.time)} &middot; ${r.hits}/${ex.maxHits} hits &middot; attempt ${r.attempts}</span>
+      </div>
+      <span class="status-pill ${r.passed?'pass':'fail'}">${r.passed?'Passed':'Failed'}</span>
+    </div>`;
+  }).join('');
+
+  return `
+    <div class="tabbar">${tabs}</div>
+    <h3 style="margin-bottom:4px;">${escapeHtml(ex.name)}</h3>
+    <p class="muted" style="font-size:13px;margin-bottom:16px;">Pass: ${ex.hitsToPass}/${ex.maxHits} hits within ${formatTime(ex.timeToPass)} &middot; ${ex.distance}${ex.distUnit}</p>
+    ${pe.queue.length ? `<div class="section-title"><h2>Up Now (${pe.queue.length})</h2></div>${queueRows}` : `<div class="empty">Everyone has passed or been marked failed for this exercise.</div>`}
+    ${doneRows ? `<div class="section-title"><h2>Completed</h2></div>${doneRows}` : ''}
+    <div class="btn-row">
+      <button class="btn secondary" onclick="pausePractice()">Pause</button>
+      <button class="btn danger" onclick="finishPractice()">Finish Session</button>
+    </div>
+  `;
+}
+
+function switchExercise(exId){
+  state.activePractice.currentExerciseId = exId;
+  saveState(); render();
+}
+
+function submitResult(memberId){
+  const ex = currentExercise();
+  const pe = currentPE();
+  const hits = parseInt(document.getElementById(`hits-${memberId}`).value);
+  const timeStr = document.getElementById(`time-${memberId}`).value.trim();
+  const penalty = parseInt(document.getElementById(`penalty-${memberId}`).value)||0;
+
+  if(isNaN(hits) || hits<0){ showToast('Enter hits'); return; }
+  if(hits>ex.maxHits){ showToast(`Cannot exceed max hits (${ex.maxHits})`); return; }
+  if(!timeStr){ showToast('Enter time'); return; }
+
+  let time = parseTimeInput(timeStr);
+  if(penalty>0){ time = {sec: time.sec+penalty, ms: time.ms}; }
+
+  const prev = pe.results[memberId];
+  const attempts = prev ? prev.attempts+1 : 1;
+  const passed = hits>=ex.hitsToPass && timeToComparable(time)<=timeToComparable(ex.timeToPass);
+
+  const best = prev && prev.best ? prev.best : null;
+  const thisIsBest = !best || (hits>best.hits) || (hits===best.hits && timeToComparable(time)<timeToComparable(best.time));
+  const newBest = thisIsBest ? {hits, time} : best;
+
+  pe.results[memberId] = {hits, time, attempts, passed, best:newBest};
+
+  if(passed){
+    pe.queue = pe.queue.filter(id=>id!==memberId);
+    saveState(); render();
+  } else {
+    modal = {type:'fail-decision', data:{memberId}};
+    render();
+  }
+}
+
+function resolveFail(choice){
+  const memberId = modal.data.memberId;
+  const pe = currentPE();
+  if(choice==='redo-now'){
+    // keep at front of queue, just clear modal - inputs remain blank for new attempt
+  } else if(choice==='line'){
+    pe.queue = pe.queue.filter(id=>id!==memberId);
+    pe.queue.push(memberId);
+  } else if(choice==='failed'){
+    pe.queue = pe.queue.filter(id=>id!==memberId);
+  }
+  modal=null; saveState(); render();
+}
+
+function pausePractice(){
+  saveState();
+  showToast('Session paused &mdash; resume anytime from Home');
+  view='home'; render();
+}
+
+function finishPractice(){
+  modal = {type:'finish-choice', data:{}};
+  render();
+}
+function finishSave(){
+  const ap = state.activePractice;
+  const session = {
+    id: uid(),
+    date: new Date().toISOString(),
+    exercises: ap.selectedExerciseIds.map(exId=>{
+      const ex = state.exercises.find(e=>e.id===exId);
+      const pe = ap.perExercise[exId];
+      return {
+        exerciseId: exId, exerciseName: ex.name, maxHits: ex.maxHits,
+        hitsToPass: ex.hitsToPass, timeToPass: ex.timeToPass, distance: ex.distance, distUnit: ex.distUnit,
+        results: ap.selectedMemberIds.map(mid=>{
+          const m = state.team.find(t=>t.id===mid);
+          const r = pe.results[mid];
+          return {
+            memberId: mid, callsign: m?m.name:'?', unit: m?m.unit:'',
+            hits: r ? (r.best?r.best.hits:r.hits) : null,
+            time: r ? (r.best?r.best.time:r.time) : null,
+            attempts: r ? r.attempts : 0,
+            passed: r ? r.passed : false,
+            notRun: !r
+          };
+        })
+      };
+    })
+  };
+  state.history.unshift(session);
+  state.activePractice = null;
+  modal=null; saveState();
+  showToast('Session saved to History');
+  view='home'; render();
+}
+function finishExport(){
+  finishSaveSilent();
+  exportSessionExcel(state.history[0]);
+}
+function finishSaveSilent(){
+  const ap = state.activePractice;
+  const session = {
+    id: uid(),
+    date: new Date().toISOString(),
+    exercises: ap.selectedExerciseIds.map(exId=>{
+      const ex = state.exercises.find(e=>e.id===exId);
+      const pe = ap.perExercise[exId];
+      return {
+        exerciseId: exId, exerciseName: ex.name, maxHits: ex.maxHits,
+        hitsToPass: ex.hitsToPass, timeToPass: ex.timeToPass, distance: ex.distance, distUnit: ex.distUnit,
+        results: ap.selectedMemberIds.map(mid=>{
+          const m = state.team.find(t=>t.id===mid);
+          const r = pe.results[mid];
+          return {
+            memberId: mid, callsign: m?m.name:'?', unit: m?m.unit:'',
+            hits: r ? (r.best?r.best.hits:r.hits) : null,
+            time: r ? (r.best?r.best.time:r.time) : null,
+            attempts: r ? r.attempts : 0,
+            passed: r ? r.passed : false,
+            notRun: !r
+          };
+        })
+      };
+    })
+  };
+  state.history.unshift(session);
+  state.activePractice = null;
+  modal=null; saveState();
+  view='home'; render();
+}
+
+/* ---------------- HISTORY / EXCEL ---------------- */
+function historyView(){
+  const rows = state.history.map(s=>{
+    const d = new Date(s.date);
+    return `<div class="row">
+      <div class="main">
+        <span class="t1">${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>
+        <span class="t2">${s.exercises.length} exercise(s)</span>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" title="View" onclick="viewSession('${s.id}')">&#128065;</button>
+        <button class="icon-btn" title="Export Excel" onclick="exportSessionExcelById('${s.id}')">&#8595;</button>
+        <button class="icon-btn" title="Share" onclick="shareSessionById('${s.id}')">&#8599;</button>
+        <button class="icon-btn danger" title="Delete" onclick="deleteSession('${s.id}')">&#10005;</button>
+      </div>
+    </div>`;
+  }).join('');
+  return `
+    <div class="btn-row" style="margin-bottom:16px;">
+      <button class="btn secondary" onclick="triggerImport()">Import Session File</button>
+      <button class="btn secondary" onclick="exportAllHistory()">Export All</button>
+      <input type="file" id="import-file" accept=".json" style="display:none;" onchange="handleImportFile(event)">
+    </div>
+    ${state.history.length ? rows : `<div class="empty">No recorded sessions yet.</div>`}
+  `;
+}
+function deleteSession(id){ state.history = state.history.filter(s=>s.id!==id); saveState(); render(); }
+function findSession(id){ return state.history.find(s=>s.id===id); }
+
+function viewSession(id){
+  modal = {type:'view-session', data:{sessionId:id}};
+  render();
+}
+
+async function buildWorkbookBuffer(session){
+  const wb = new ExcelJS.Workbook();
+  const sheet = wb.addWorksheet('Session');
+  const thin = {style:'thin', color:{argb:'FF444444'}};
+  const borderAll = {top:thin,left:thin,bottom:thin,right:thin};
+  const headers = ['Callsign','Unit','Hits','Time','Attempts','Result'];
+
+  let row = 1;
+  session.exercises.forEach(ex=>{
+    const d = new Date(session.date);
+    sheet.getCell(row,1).value = `Exercise: ${ex.exerciseName}`;
+    sheet.getCell(row,1).font = {bold:true, size:13};
+    row++;
+    sheet.getCell(row,1).value = `Time: ${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`;
+    row++;
+    sheet.getCell(row,1).value = `Shots required: ${ex.hitsToPass}/${ex.maxHits}`;
+    row++;
+    sheet.getCell(row,1).value = `Time to pass: ${ex.timeToPass.sec} sec ${ex.timeToPass.ms} ms`;
+    row++;
+    row++; // spacer
+
+    headers.forEach((h,ci)=>{
+      const cell = sheet.getCell(row, ci+1);
+      cell.value = h;
+      cell.font = {bold:true, color:{argb:'FFFFFFFF'}};
+      cell.fill = {type:'pattern', pattern:'solid', fgColor:{argb:'FF33363D'}};
+      cell.border = borderAll;
+    });
+    row++;
+
+    ex.results.forEach(r=>{
+      const vals = [
+        r.callsign, r.unit,
+        r.notRun ? '—' : r.hits,
+        r.notRun ? '—' : `${r.time.sec}.${String(r.time.ms).padStart(2,'0')}`,
+        r.notRun ? 0 : r.attempts,
+        r.notRun ? 'Not Run' : (r.passed?'Passed':'Failed')
+      ];
+      vals.forEach((v,ci)=>{
+        const cell = sheet.getCell(row, ci+1);
+        cell.value = v;
+        cell.border = borderAll;
+        if(ci===5){
+          if(v==='Passed'){
+            cell.font = {bold:true, color:{argb:'FF1B5E20'}};
+            cell.fill = {type:'pattern', pattern:'solid', fgColor:{argb:'FFC8E6C9'}};
+          } else if(v==='Failed'){
+            cell.font = {bold:true, color:{argb:'FFB71C1C'}};
+            cell.fill = {type:'pattern', pattern:'solid', fgColor:{argb:'FFFFCDD2'}};
+          } else {
+            cell.font = {color:{argb:'FF757575'}};
+          }
+        }
+      });
+      row++;
+    });
+    row += 2; // spacer between exercise tables
+  });
+
+  sheet.columns = [{width:18},{width:14},{width:8},{width:12},{width:10},{width:12}];
+  return await wb.xlsx.writeBuffer();
+}
+async function exportSessionExcel(session){
+  const buffer = await buildWorkbookBuffer(session);
+  const blob = new Blob([buffer], {type:'application/octet-stream'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `RangeDay_${new Date(session.date).toISOString().slice(0,10)}.xlsx`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+async function exportSessionExcelById(id){ await exportSessionExcel(findSession(id)); }
+async function shareSessionById(id){
+  const s = findSession(id);
+  const buffer = await buildWorkbookBuffer(s);
+  const blob = new Blob([buffer], {type:'application/octet-stream'});
+  const file = new File([blob], `RangeDay_${new Date(s.date).toISOString().slice(0,10)}.xlsx`, {type:'application/octet-stream'});
+  if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+    navigator.share({files:[file], title:'RangeDay Session'}).catch(()=>{});
+  } else {
+    await exportSessionExcel(s);
+    showToast('Sharing not supported here — downloaded instead');
+  }
+}
+function exportAllHistory(){
+  if(state.history.length===0){ showToast('No sessions to export yet'); return; }
+  const blob = new Blob([JSON.stringify(state.history, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `RangeDay_History_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function triggerImport(){ document.getElementById('import-file').click(); }
+function handleImportFile(evt){
+  const file = evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const imported = JSON.parse(e.target.result);
+      const sessions = Array.isArray(imported) ? imported : [imported];
+      sessions.forEach(s=>{ s.id = uid(); state.history.unshift(s); });
+      saveState(); render();
+      showToast('Session(s) imported');
+    }catch(err){ showToast('Could not read that file'); }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------------- MODALS ---------------- */
+function closeModal(){ modal=null; render(); }
+function renderModal(){
+  if(modal.type==='donation') return donationModal();
+  if(modal.type==='member') return memberModal();
+  if(modal.type==='exercise') return exerciseModal();
+  if(modal.type==='fail-decision') return failDecisionModal();
+  if(modal.type==='finish-choice') return finishChoiceModal();
+  if(modal.type==='view-session') return viewSessionModal();
+  return '';
+}
+
+function donationModal(){
+  return `<div class="modal-back">
+    <div class="modal" style="text-align:center;">
+      ${ringsIcon()}
+      <h3 style="margin-top:12px;">Support RangeDay</h3>
+      <p class="muted" style="font-size:14px;">If this app helps your training, consider chipping in to keep it going.</p>
+      <div style="background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0;text-align:left;">
+        <div class="muted" style="font-size:11px;text-transform:uppercase;">Recipient</div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:8px;">VŠĮ NEAIŠKŪS</div>
+        <div class="muted" style="font-size:11px;text-transform:uppercase;">IBAN</div>
+        <div class="mono" style="font-size:15px;letter-spacing:0.03em;display:flex;align-items:center;gap:8px;">
+          <span id="iban-text">LT627044090113980140</span>
+          <button class="icon-btn" onclick="copyIban()">&#10697;</button>
+        </div>
+      </div>
+      <div class="btn-row" style="flex-direction:column;">
+        <button class="btn full" onclick="closeModal()">Maybe Later</button>
+        <button class="btn secondary full" onclick="copyIban()">Copy IBAN &amp; Close</button>
+      </div>
+    </div>
+  </div>`;
+}
+function copyIban(){
+  const iban = 'LT627044090113980140';
+  if(navigator.clipboard){ navigator.clipboard.writeText(iban).catch(()=>{}); }
+  modal=null; render();
+  showToast('IBAN copied — thank you for considering it');
+}
+
+function memberModal(){
+  const d = modal.data;
+  return `<div class="modal-back"><div class="modal">
+    <h3>${d.id?'Edit Member':'Add Member'}</h3>
+    <div class="field"><label>Name / Callsign</label><input id="mf-name" value="${escapeAttr(d.name)}" placeholder="e.g. Wolf-2"></div>
+    <div class="field"><label>Unit</label><input id="mf-unit" value="${escapeAttr(d.unit)}" placeholder="e.g. 2nd Squad"></div>
+    <div class="btn-row"><button class="btn secondary" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveMemberForm()">Save</button></div>
+  </div></div>`;
+}
+
+function exerciseModal(){
+  const d = modal.data;
+  return `<div class="modal-back"><div class="modal">
+    <h3>${d.id?'Edit Exercise':'Add Exercise'}</h3>
+    <div class="field"><label>Name</label><input id="ef-name" value="${escapeAttr(d.name)}" placeholder="e.g. El Presidente"></div>
+    <div class="two-col">
+      <div class="field"><label>Max hits</label><input id="ef-maxhits" type="number" min="1" value="${d.maxHits||''}"></div>
+      <div class="field"><label>Hits to pass</label><input id="ef-hitstopass" type="number" min="1" value="${d.hitsToPass||''}"></div>
+    </div>
+    <div class="field"><label>Time to pass (sec,ms or sec.ms — e.g. 75,23)</label><input id="ef-time" value="${d.timeToPass?timeInputValue(d.timeToPass):''}" placeholder="75,23 or 75.23"></div>
+    <div class="two-col">
+      <div class="field"><label>Distance</label><input id="ef-distance" type="number" step="0.1" value="${d.distance||''}"></div>
+      <div class="field"><label>Unit</label>
+        <select id="ef-distunit">
+          <option value="m" ${d.distUnit==='m'?'selected':''}>Meters</option>
+          <option value="yd" ${d.distUnit==='yd'?'selected':''}>Yards</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Notes</label><textarea id="ef-notes" rows="3" placeholder="Optional notes">${escapeHtml(d.notes||'')}</textarea></div>
+    <div class="btn-row"><button class="btn secondary" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveExerciseForm()">Save</button></div>
+  </div></div>`;
+}
+
+function failDecisionModal(){
+  const memberId = modal.data.memberId;
+  const m = state.team.find(t=>t.id===memberId);
+  return `<div class="modal-back"><div class="modal" style="text-align:center;">
+    <h3>${escapeHtml(m?m.name:'Shooter')} did not pass</h3>
+    <p class="muted" style="font-size:14px;">Choose how to proceed.</p>
+    <div class="btn-row" style="flex-direction:column;">
+      <button class="btn full" onclick="resolveFail('redo-now')">Redo Now</button>
+      <button class="btn secondary full" onclick="resolveFail('line')">Put in Line for Redo</button>
+      <button class="btn danger full" onclick="resolveFail('failed')">Mark as Failed</button>
+    </div>
+  </div></div>`;
+}
+
+function finishChoiceModal(){
+  return `<div class="modal-back"><div class="modal" style="text-align:center;">
+    <h3>Finish Session</h3>
+    <p class="muted" style="font-size:14px;">Save this session to History, or save and export it as an Excel file.</p>
+    <div class="btn-row" style="flex-direction:column;">
+      <button class="btn full" onclick="finishSave()">Save to History</button>
+      <button class="btn secondary full" onclick="finishExport()">Save &amp; Export Excel</button>
+      <button class="btn secondary full" onclick="closeModal()">Cancel</button>
+    </div>
+  </div></div>`;
+}
+
+function viewSessionModal(){
+  const s = findSession(modal.data.sessionId);
+  if(!s) return '';
+  const d = new Date(s.date);
+  const tables = s.exercises.map(ex=>{
+    const rows = ex.results.map(r=>`
+      <tr>
+        <td>${escapeHtml(r.callsign)}</td><td>${escapeHtml(r.unit)}</td>
+        <td>${r.notRun?'—':r.hits}</td><td>${r.notRun?'—':`${r.time.sec}.${String(r.time.ms).padStart(2,'0')}s`}</td>
+        <td>${r.notRun?0:r.attempts}</td>
+        <td><span class="status-pill ${r.notRun?'pending':(r.passed?'pass':'fail')}">${r.notRun?'Not Run':(r.passed?'Passed':'Failed')}</span></td>
+      </tr>`).join('');
+    return `
+      <h3 style="margin-top:18px;font-size:15px;">${escapeHtml(ex.exerciseName)}</h3>
+      <p class="muted" style="font-size:12px;margin:2px 0 8px 0;">
+        ${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} &middot;
+        ${ex.hitsToPass}/${ex.maxHits} hits &middot; pass in ${ex.timeToPass.sec}.${String(ex.timeToPass.ms).padStart(2,'0')}s
+      </p>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+          <thead><tr style="text-align:left;color:var(--text-muted);border-bottom:1px solid var(--line);">
+            <th style="padding:6px 4px;">Callsign</th><th>Unit</th><th>Hits</th><th>Time</th><th>Attempts</th><th>Result</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  }).join('');
+  return `<div class="modal-back"><div class="modal">
+    <h3>Session Detail</h3>
+    ${tables}
+    <div class="btn-row">
+      <button class="btn secondary" onclick="closeModal()">Close</button>
+      <button class="btn" onclick="exportSessionExcelById('${s.id}')">Export Excel</button>
+    </div>
+  </div></div>`;
+}
+
+/* ---------------- UTIL ---------------- */
+function escapeHtml(str){ return (str||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function escapeAttr(str){ return escapeHtml(str); }
+// safe for embedding inside a single-quoted JS string within a double-quoted HTML attribute
+function attrSafe(str){ return String(str||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+function groupByUnit(list){
+  const groups = {};
+  list.forEach(item=>{
+    const key = (item.unit && item.unit.trim()) ? item.unit.trim() : 'Unassigned';
+    if(!groups[key]) groups[key] = [];
+    groups[key].push(item);
+  });
+  const keys = Object.keys(groups).sort((a,b)=>{
+    if(a==='Unassigned') return 1;
+    if(b==='Unassigned') return -1;
+    return a.localeCompare(b);
+  });
+  return keys.map(k=>({unit:k, items:groups[k]}));
+}
+
+/* ---------------- INIT ---------------- */
+loadState().then(()=>{
+  modal = {type:'donation'};
+  render();
+});
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
